@@ -1,0 +1,53 @@
+# C++ build directories
+build/
+build-test/
+cmake-build-*/
+
+# Compilation database and editor index, generated from the CMake build
+compile_commands.json
+.cache/
+
+# Tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node and frontend build output
+node_modules/
+dist/
+.vite/
+
+# Go
+gateway/gateway
+*.test
+
+# Recorded telemetry sessions
+data/*.apr
+
+# Environment and secrets
+.env
+.env.*
+
+# Editor and OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
