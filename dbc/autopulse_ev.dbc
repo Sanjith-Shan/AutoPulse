@@ -1,0 +1,157 @@
+VERSION "AutoPulse EV 1.0"
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: MotorController BatteryManagement VehicleControl BrakeSystem ThermalSystem SteeringECU Dashboard Diagnostics
+
+
+BO_ 256 MotorStatus: 8 MotorController
+ SG_ MotorRPM : 0|16@1+ (0.5,0) [0|18000] "rpm" Dashboard,Diagnostics
+ SG_ MotorTorque : 16|16@1- (0.1,0) [-500|500] "Nm" Dashboard,Diagnostics
+ SG_ MotorTemp : 32|8@1+ (1,-40) [-40|215] "degC" Dashboard,ThermalSystem,Diagnostics
+ SG_ InverterTemp : 40|8@1+ (1,-40) [-40|215] "degC" Dashboard,ThermalSystem,Diagnostics
+ SG_ MotorState : 48|4@1+ (1,0) [0|15] "" Dashboard,Diagnostics
+ SG_ MotorDerateActive : 52|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+
+BO_ 257 MotorPower: 8 MotorController
+ SG_ MotorPower : 0|16@1- (0.05,0) [-300|300] "kW" Dashboard,Diagnostics
+ SG_ MotorCurrent : 16|16@1- (0.1,0) [-1000|1000] "A" Dashboard,BatteryManagement,Diagnostics
+ SG_ MotorDCVoltage : 32|16@1+ (0.01,0) [0|450] "V" Dashboard,Diagnostics
+ SG_ MotorEfficiency : 48|8@1+ (0.5,0) [0|100] "%" Dashboard
+
+BO_ 512 BatteryPackState: 8 BatteryManagement
+ SG_ PackSOC : 0|16@1+ (0.01,0) [0|100] "%" Dashboard,VehicleControl,Diagnostics
+ SG_ PackVoltage : 16|16@1+ (0.01,0) [0|450] "V" Dashboard,MotorController,Diagnostics
+ SG_ PackCurrent : 32|16@1- (0.1,0) [-1000|1000] "A" Dashboard,Diagnostics
+ SG_ PackPower : 48|16@1- (0.05,0) [-300|300] "kW" Dashboard,Diagnostics
+
+BO_ 513 BatteryCellVoltage: 8 BatteryManagement
+ SG_ CellVoltageMin : 0|16@1+ (0.0001,0) [0|5] "V" Dashboard,Diagnostics
+ SG_ CellVoltageMax : 16|16@1+ (0.0001,0) [0|5] "V" Dashboard,Diagnostics
+ SG_ CellVoltageAvg : 32|16@1+ (0.0001,0) [0|5] "V" Dashboard,Diagnostics
+ SG_ CellVoltageDelta : 48|16@1+ (0.0001,0) [0|1] "V" Dashboard,Diagnostics
+
+BO_ 514 BatteryCellTemp: 8 BatteryManagement
+ SG_ CellTempMin : 7|16@0+ (0.1,-40) [-40|100] "degC" Dashboard,ThermalSystem,Diagnostics
+ SG_ CellTempMax : 23|16@0+ (0.1,-40) [-40|100] "degC" Dashboard,ThermalSystem,Diagnostics
+ SG_ CellTempAvg : 39|16@0+ (0.1,-40) [-40|100] "degC" Dashboard,ThermalSystem
+ SG_ CoolantFlowRate : 55|8@0+ (0.5,0) [0|100] "L/min" ThermalSystem,Diagnostics
+
+BO_ 515 BatteryStatus: 8 BatteryManagement
+ SG_ ChargeState : 0|3@1+ (1,0) [0|7] "" Dashboard,Diagnostics
+ SG_ ContactorClosed : 3|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ IsolationFault : 4|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ OverTempFault : 5|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ OverCurrentFault : 6|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ BalancingActive : 7|1@1+ (1,0) [0|1] "" Dashboard
+ SG_ PackEnergyRemaining : 8|16@1+ (0.01,0) [0|100] "kWh" Dashboard
+ SG_ PackHealthSOH : 24|8@1+ (0.5,0) [0|100] "%" Dashboard,Diagnostics
+
+BO_ 768 VehicleDynamics: 8 VehicleControl
+ SG_ VehicleSpeed : 0|16@1+ (0.01,0) [0|300] "km/h" Dashboard,BrakeSystem,Diagnostics
+ SG_ SteeringAngle : 16|16@1- (0.1,0) [-720|720] "deg" Dashboard,BrakeSystem
+ SG_ LongitudinalAccel : 32|16@1- (0.001,0) [-20|20] "m/s^2" Dashboard,BrakeSystem
+ SG_ YawRate : 48|16@1- (0.01,0) [-200|200] "deg/s" Dashboard,BrakeSystem
+
+BO_ 769 VehicleState: 8 VehicleControl
+ SG_ GearPosition : 0|4@1+ (1,0) [0|4] "" Dashboard,Diagnostics
+ SG_ ThrottlePosition : 8|8@1+ (0.5,0) [0|100] "%" Dashboard,MotorController
+ SG_ Odometer : 16|32@1+ (0.001,0) [0|4294967] "km" Dashboard,Diagnostics
+ SG_ TripDistance : 48|16@1+ (0.01,0) [0|655] "km" Dashboard
+
+BO_ 1024 BrakeStatus: 8 BrakeSystem
+ SG_ BrakePedalPosition : 0|8@1+ (0.5,0) [0|100] "%" Dashboard,MotorController
+ SG_ BrakePressure : 8|16@1+ (0.01,0) [0|250] "bar" Dashboard,Diagnostics
+ SG_ RegenBrakeTorque : 24|16@1- (0.1,0) [-500|0] "Nm" Dashboard,MotorController
+ SG_ ABSActive : 40|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ ESCActive : 41|1@1+ (1,0) [0|1] "" Dashboard,Diagnostics
+ SG_ BrakeLightOn : 42|1@1+ (1,0) [0|1] "" Dashboard
+
+BO_ 1025 WheelSpeeds: 8 BrakeSystem
+ SG_ WheelSpeedFL : 0|16@1+ (0.01,0) [0|300] "km/h" Dashboard,VehicleControl
+ SG_ WheelSpeedFR : 16|16@1+ (0.01,0) [0|300] "km/h" Dashboard,VehicleControl
+ SG_ WheelSpeedRL : 32|16@1+ (0.01,0) [0|300] "km/h" Dashboard,VehicleControl
+ SG_ WheelSpeedRR : 48|16@1+ (0.01,0) [0|300] "km/h" Dashboard,VehicleControl
+
+BO_ 1280 ThermalStatus: 8 ThermalSystem
+ SG_ CoolantTemp : 0|16@1+ (0.1,-40) [-40|150] "degC" Dashboard,Diagnostics
+ SG_ RadiatorFanSpeed : 16|8@1+ (0.5,0) [0|100] "%" Dashboard
+ SG_ PumpSpeed : 24|8@1+ (0.5,0) [0|100] "%" Dashboard
+ SG_ ChillerActive : 32|1@1+ (1,0) [0|1] "" Dashboard
+ SG_ HeaterActive : 33|1@1+ (1,0) [0|1] "" Dashboard
+
+BO_ 1281 CabinClimate: 8 ThermalSystem
+ SG_ CabinTemp : 0|16@1+ (0.1,-40) [-40|85] "degC" Dashboard
+ SG_ AmbientTemp : 16|16@1+ (0.1,-40) [-40|85] "degC" Dashboard
+ SG_ HVACMode : 32|3@1+ (1,0) [0|4] "" Dashboard
+ SG_ HVACPowerDraw : 40|8@1+ (0.05,0) [0|12] "kW" Dashboard,BatteryManagement
+
+
+BO_ 784 SteerByWireStatus: 8 SteeringECU
+ SG_ RoadWheelAngleCmd : 0|16@1- (0.01,0) [-45|45] "deg" Dashboard,Diagnostics
+ SG_ RoadWheelAngleMeas : 16|16@1- (0.01,0) [-45|45] "deg" Dashboard,VehicleControl,Diagnostics
+ SG_ RackForce : 32|16@1- (1,0) [-12000|12000] "N" Dashboard,Diagnostics
+ SG_ HandwheelTorque : 48|12@1- (0.02,0) [-40|40] "Nm" Dashboard,Diagnostics
+ SG_ SbwState : 60|4@1+ (1,0) [0|15] "" Dashboard,Diagnostics
+
+BO_ 785 SteerByWireActuator: 8 SteeringECU
+ SG_ RackMotorCurrent : 0|16@1- (0.1,0) [-200|200] "A" Dashboard,Diagnostics
+ SG_ RackMotorTemp : 16|8@1+ (1,-40) [-40|215] "degC" Dashboard,ThermalSystem,Diagnostics
+ SG_ FeedbackMotorCurrent : 24|16@1- (0.01,0) [-20|20] "A" Dashboard,Diagnostics
+ SG_ SbwFaultCode : 40|8@1+ (1,0) [0|255] "" Dashboard,Diagnostics
+ SG_ ControlLoopUtil : 48|8@1+ (0.5,0) [0|100] "%" Dashboard,Diagnostics
+ SG_ RackPosition : 56|8@1- (1,0) [-80|80] "mm" Dashboard,Diagnostics
+
+
+CM_ "AutoPulse EV powertrain CAN database. Signal layouts follow the same conventions used by production automotive DBC files."
+CM_ BO_ 256 "Primary motor controller status broadcast at 100 Hz.";
+CM_ BO_ 514 "Cell temperature summary. Encoded big-endian (Motorola) to mirror the mixed byte orders found on real vehicle buses.";
+CM_ BO_ 515 "Battery fault flags and pack health. Bit flags occupy byte 0.";
+CM_ BO_ 1025 "Individual wheel speed sensors used by ABS and stability control.";
+CM_ SG_ 256 MotorRPM "Rotor speed. Factor 0.5 gives a 0 to 32767 rpm encodable span across 16 bits, which covers the 18000 rpm mechanical limit.";
+CM_ SG_ 256 MotorTorque "Positive under drive, negative during regenerative braking.";
+CM_ SG_ 512 PackCurrent "Positive when discharging, negative when charging.";
+CM_ SG_ 513 CellVoltageDelta "Spread between the highest and lowest cell. A rising delta indicates pack imbalance.";
+CM_ SG_ 769 Odometer "Cumulative distance. 32 bits at 0.001 km resolution covers 4.29 million km.";
+
+
+VAL_ 256 MotorState 0 "Off" 1 "Standby" 2 "Drive" 3 "Regen" 4 "Fault" ;
+VAL_ 515 ChargeState 0 "Idle" 1 "Discharging" 2 "Charging" 3 "Balancing" 4 "Fault" ;
+VAL_ 769 GearPosition 0 "Park" 1 "Reverse" 2 "Neutral" 3 "Drive" ;
+VAL_ 1281 HVACMode 0 "Off" 1 "Heating" 2 "Cooling" 3 "Auto" 4 "Defrost" ;
+VAL_ 784 SbwState 0 "Init" 1 "SelfTest" 2 "Normal" 3 "Degraded" 4 "Failsafe" ;
+
+CM_ BO_ 784 "Steer by wire controller status broadcast at 100 Hz. The road wheel angle is closed loop tracked to the command by the rack actuator.";
+CM_ SG_ 784 HandwheelTorque "Torque commanded to the hand wheel feedback actuator to synthesise road feel.";
+CM_ SG_ 785 ControlLoopUtil "Fraction of the 1 kHz control period consumed by the control law. A rising value warns that the loop is approaching its deadline.";
+CM_ SG_ 785 SbwFaultCode "Bit field of active steering faults. Bit 0 rack position implausible. Bit 1 rack over current. Bit 2 command rate exceeded. Bit 3 sensor out of range. Bit 4 watchdog expired.";
