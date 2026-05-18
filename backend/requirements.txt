@@ -1,0 +1,9 @@
+# AutoPulse backend runtime dependencies.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+numpy>=1.26
+
+# Optional. Only needed when DATABASE_URL points at a TimescaleDB instance.
+# The app runs fully without it, storage simply becomes a no op.
+asyncpg>=0.29
