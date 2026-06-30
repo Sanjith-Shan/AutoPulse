@@ -55,4 +55,15 @@ protected:
     void emit(const PlantState& s, uint64_t t_us, CANBus& bus) override;
 };
 
+// Owns 0x310 SteerByWireStatus and 0x311 SteerByWireActuator. Runs at 100 Hz because
+// steering closes a safety loop and reports at the same fast rate as the brake system.
+// The values it publishes come from the steer by wire control firmware.
+class SteeringECU : public ECU {
+public:
+    SteeringECU() : ECU("SteeringECU", 100.0) {}
+
+protected:
+    void emit(const PlantState& s, uint64_t t_us, CANBus& bus) override;
+};
+
 }  // namespace autopulse

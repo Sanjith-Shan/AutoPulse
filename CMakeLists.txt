@@ -21,6 +21,11 @@ if(AUTOPULSE_WERROR)
     add_compile_options(-Werror)
 endif()
 
+# Steer by wire firmware. Provides the sbw static library that the simulator links.
+# The firmware brings its own C language and its strict warning flags stay private to
+# the library, so they do not leak into the C++ simulator build.
+add_subdirectory(firmware)
+
 add_subdirectory(simulator)
 
 if(AUTOPULSE_BUILD_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulator/CMakeLists.txt")

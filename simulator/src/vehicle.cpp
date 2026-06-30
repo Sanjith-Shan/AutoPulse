@@ -47,6 +47,9 @@ Vehicle::Vehicle(CANBus& bus, VehicleParams params) : bus_(bus), p_(params) {
     ecus_.push_back(std::make_unique<VehicleControlECU>());
     ecus_.push_back(std::make_unique<BrakeSystemECU>());
     ecus_.push_back(std::make_unique<ThermalSystemECU>());
+    ecus_.push_back(std::make_unique<SteeringECU>());
+
+    sbw_ecu_init(&sbw_);
 }
 
 Vehicle::~Vehicle() = default;
@@ -67,10 +70,74 @@ void Vehicle::set_pack_soh(double pct) { state_.pack_soh_pct = std::clamp(pct, 0
 
 void Vehicle::step(double dt) {
     integrate(dt);
+    step_steering(dt);
     state_.sim_time_s += dt;
     for (auto& e : ecus_) e->tick(state_, bus_);
 }
 
+void Vehicle::step_steering(double dt) {
+    // The driver turns the hand wheel. The steering column angle is the command the
+    // steer by wire ECU tracks with the rack. The plant carries steering as a normalised
+    // input, so the same 180 degree full lock mapping the yaw model uses applies here.
+    const double handwheel_deg = state_.steering_angle_deg;
+    const double handwheel_rate_dps = (handwheel_deg - prev_handwheel_deg_) / dt;
+    prev_handwheel_deg_ = handwheel_deg;
+
+    sbw_sensors_t in{};
+    in.handwheel_angle_deg = static_cast<float>(handwheel_deg);
+    in.handwheel_rate_dps = static_cast<float>(handwheel_rate_dps);
+    in.vehicle_speed_kmh = static_cast<float>(state_.speed_kmh);
+    in.measured_rack_pos_mm = static_cast<float>(rack_pos_mm_);
+    in.measured_rack_current_a = static_cast<float>(rack_current_a_);
+    // Lateral acceleration approximated from speed and yaw rate. It feeds the road feel
+    // term in the hand wheel torque so the wheel loads up in a corner.
+    const double speed_mps = state_.speed_kmh / 3.6;
+    const double yaw_rate_rps = state_.yaw_rate_dps * kPi / 180.0;
+    in.lateral_accel_mps2 = static_cast<float>(speed_mps * yaw_rate_rps);
+
+    sbw_commands_t cmd{};
+    sbw_telemetry_t tlm{};
+    sbw_ecu_step(&sbw_, &in, static_cast<float>(dt * 1e6), &cmd, &tlm);
+
+    // Close the loop against a rack actuator plant. The motor voltage drives a current
+    // through the winding, the current makes a force, and that force accelerates the rack
+    // against inertia, damping, and a self centering load from the tie rods and caster.
+    // These constants mirror the plant the firmware was tuned against so the controller
+    // behaves in the vehicle the same way it does on the bench.
+    constexpr double kMotorResistance = 0.5;   // ohm, winding resistance
+    constexpr double kBackEmfPerMmps = 0.02;   // V per mm per second
+    constexpr double kForcePerAmp = 60.0;      // N per A at the rack
+    constexpr double kRackMass = 6.0;          // effective inertia, N per mm per s squared
+    constexpr double kRackDamping = 30.0;      // N per mm per second
+    constexpr double kRackCentering = 5.0;     // N per mm of self centering
+    const double back_emf = kBackEmfPerMmps * rack_vel_mmps_;
+    rack_current_a_ = (cmd.rack_motor_voltage_v - back_emf) / kMotorResistance;
+    const double motor_force = kForcePerAmp * rack_current_a_;
+    const double rack_accel =
+        (motor_force - kRackDamping * rack_vel_mmps_ - kRackCentering * rack_pos_mm_) / kRackMass;
+    rack_vel_mmps_ += rack_accel * dt;
+    rack_pos_mm_ += rack_vel_mmps_ * dt;
+    if (rack_pos_mm_ > 80.0) {
+        rack_pos_mm_ = 80.0;
+        rack_vel_mmps_ = 0.0;
+    } else if (rack_pos_mm_ < -80.0) {
+        rack_pos_mm_ = -80.0;
+        rack_vel_mmps_ = 0.0;
+    }
+
+    // Publish the firmware telemetry into the plant so the SteeringECU can encode it.
+    state_.sbw_rw_angle_cmd_deg = tlm.road_wheel_angle_cmd_deg;
+    state_.sbw_rw_angle_meas_deg = tlm.road_wheel_angle_meas_deg;
+    state_.sbw_rack_force_n = tlm.rack_force_n;
+    state_.sbw_handwheel_torque_nm = tlm.handwheel_torque_nm;
+    state_.sbw_rack_motor_current_a = tlm.rack_motor_current_a;
+    state_.sbw_rack_motor_temp_c = tlm.rack_motor_temp_c;
+    state_.sbw_feedback_motor_current_a = tlm.feedback_motor_current_a;
+    state_.sbw_rack_position_mm = tlm.rack_position_mm;
+    state_.sbw_control_util_pct = tlm.control_loop_util_pct;
+    state_.sbw_state = tlm.state;
+    state_.sbw_fault = tlm.fault_code;
+}
 
 void Vehicle::integrate(double dt) {
     const double eta = 0.92;  // nominal combined motor and inverter efficiency

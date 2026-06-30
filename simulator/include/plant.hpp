@@ -77,6 +77,20 @@ struct PlantState {
     double ambient_temp_c = 20.0;
     int hvac_mode = kHvacOff;
     double hvac_kw = 0.0;
+
+    // Steer by wire. These are produced by the steering control firmware, which runs
+    // its own closed loop against a rack actuator model. The SteeringECU publishes them.
+    double sbw_rw_angle_cmd_deg = 0.0;
+    double sbw_rw_angle_meas_deg = 0.0;
+    double sbw_rack_force_n = 0.0;
+    double sbw_handwheel_torque_nm = 0.0;
+    double sbw_rack_motor_current_a = 0.0;
+    double sbw_rack_motor_temp_c = 25.0;
+    double sbw_feedback_motor_current_a = 0.0;
+    double sbw_rack_position_mm = 0.0;
+    double sbw_control_util_pct = 0.0;
+    int sbw_state = 0;
+    int sbw_fault = 0;
 };
 
 }  // namespace autopulse

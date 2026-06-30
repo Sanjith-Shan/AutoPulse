@@ -6,6 +6,7 @@
 #include "bus.hpp"
 #include "ecu.hpp"
 #include "plant.hpp"
+#include "sbw_ecu.h"
 
 namespace autopulse {
 
@@ -61,6 +62,11 @@ public:
 private:
     void integrate(double dt);
 
+    // Advances the steer by wire firmware one control step and closes its loop against
+    // a rack actuator plant. Runs at the physics rate so the 1 kHz control loop sees a
+    // fresh sample every step.
+    void step_steering(double dt);
+
     CANBus& bus_;
     VehicleParams p_;
     PlantState state_;
@@ -68,6 +74,15 @@ private:
 
     bool charging_ = false;
     double charge_power_kw_ = 0.0;
+
+    // Steer by wire firmware and the rack actuator plant it drives. The firmware commands
+    // a motor voltage and reads back rack position and current, so the simulator has to
+    // integrate a small mechanical plant to close that loop.
+    sbw_ecu_t sbw_{};
+    double rack_pos_mm_ = 0.0;
+    double rack_vel_mmps_ = 0.0;
+    double rack_current_a_ = 0.0;
+    double prev_handwheel_deg_ = 0.0;
 };
 
 }  // namespace autopulse
