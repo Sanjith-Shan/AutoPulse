@@ -1,0 +1,42 @@
+# Keep build contexts small and reproducible so image builds stay fast and do
+# not accidentally bake in local state.
+
+.git
+.github
+**/.DS_Store
+
+# Python caches and virtual environments
+**/__pycache__
+**/*.pyc
+**/.venv
+**/venv
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+
+# Node build state. The dashboard image runs npm ci inside the builder stage so
+# the host node_modules never needs to travel into the context.
+**/node_modules
+dashboard/dist
+
+# C++ build trees. The simulator image configures a fresh build inside the
+# builder stage.
+**/build
+**/cmake-build-*
+simulator/build
+
+# Go build and test output
+bench/bench_gateway
+
+# Recorded sessions and scratch data
+data/*
+!data/.gitkeep
+
+# Docs and local notes are not needed to build any image
+docs
+**/*.md
+!bench/README.md
+
+# The compose file itself and k8s manifests are not build inputs
+docker-compose.yml
+k8s
