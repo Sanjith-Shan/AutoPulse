@@ -1,0 +1,64 @@
+# Simulator deployment. It emits the drive cycle scenario as UDP frames aimed at
+# the gateway service. It has no inbound port and no HTTP surface, so liveness is
+# a process check.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulator
+  namespace: autopulse
+  labels:
+    app.kubernetes.io/name: simulator
+    app.kubernetes.io/part-of: autopulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: simulator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: simulator
+        app.kubernetes.io/part-of: autopulse
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: simulator
+          image: autopulse/simulator:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--duration"
+            - "0"
+            - "--output"
+            - "udp"
+            - "--port"
+            - "9000"
+            - "--scenario"
+            - "drive_cycle"
+          env:
+            - name: AUTOPULSE_UDP_HOST
+              value: "gateway"
+          livenessProbe:
+            exec:
+              command:
+                - pgrep
+                - -x
+                - can_simulator
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "32Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

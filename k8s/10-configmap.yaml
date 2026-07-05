@@ -1,0 +1,16 @@
+# Shared configuration for the backend and its neighbours. Service discovery uses
+# in cluster DNS, so a service named gateway is reachable at the name gateway.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autopulse-config
+  namespace: autopulse
+  labels:
+    app.kubernetes.io/part-of: autopulse
+data:
+  DBC_PATH: "/app/dbc/autopulse_ev.dbc"
+  CAN_SOURCE: "gateway"
+  GATEWAY_HOST: "gateway"
+  GATEWAY_FANOUT_PORT: "9100"
+  SIM_UDS_HOST: "simulator"
+  SIM_UDS_PORT: "9001"

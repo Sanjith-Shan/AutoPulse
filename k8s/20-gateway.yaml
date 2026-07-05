@@ -1,0 +1,87 @@
+# Gateway deployment and service. The gateway terminates the simulator UDP feed,
+# fans frames out over TCP, and serves metrics and health on 9090.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: autopulse
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: autopulse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        app.kubernetes.io/part-of: autopulse
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: autopulse/gateway:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: udp-ingest
+              containerPort: 9000
+              protocol: UDP
+            - name: tcp-fanout
+              containerPort: 9100
+            - name: metrics
+              containerPort: 9090
+          # Liveness and readiness both hit the real health endpoint on 9090.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: autopulse
+  labels:
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/part-of: autopulse
+spec:
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - name: udp-ingest
+      port: 9000
+      targetPort: udp-ingest
+      protocol: UDP
+    - name: tcp-fanout
+      port: 9100
+      targetPort: tcp-fanout
+    - name: metrics
+      port: 9090
+      targetPort: metrics

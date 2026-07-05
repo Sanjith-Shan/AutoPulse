@@ -1,0 +1,150 @@
+# AutoPulse continuous integration.
+#
+# Four language jobs run in parallel and a docker job proves the images build.
+# Each job caches its toolchain artifacts so repeat runs stay fast. Nothing here
+# swallows a failing test. A red test turns the job red.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# A newer run for the same ref cancels the older one so the queue stays short.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpp:
+    name: cpp simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake build-essential
+
+      # Cache the CMake FetchContent downloads such as GoogleTest so they are not
+      # refetched every run.
+      - name: Cache CMake dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: cmake-deps-${{ runner.os }}-${{ hashFiles('**/CMakeLists.txt') }}
+          restore-keys: cmake-deps-${{ runner.os }}-
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      # ctest exits zero when a build has no registered tests, so an empty tests
+      # directory keeps this green while any real failure turns it red.
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  python:
+    name: python backend and decoder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff mypy pytest numpy
+          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
+
+      - name: Ruff
+        run: ruff check decoder backend
+
+      - name: Mypy
+        run: mypy decoder backend
+
+      # The end to end round trip test in tests/test_roundtrip_cpp.py runs the real
+      # simulator and decodes its output. Building the binary here means that test
+      # actually executes rather than skipping. Only the simulator target is built and
+      # the unit test targets are off so this step does not refetch GoogleTest.
+      - name: Build simulator for the round trip test
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake build-essential
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DAUTOPULSE_BUILD_TESTS=OFF -DSBW_BUILD_TESTS=OFF
+          cmake --build build --target can_simulator --parallel
+
+      - name: Pytest
+        run: pytest -q
+
+  go:
+    name: go gateway
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: |
+            gateway/go.sum
+            bench/go.sum
+
+      # gofmt writes the names of files that need formatting to stdout. Any output
+      # means unformatted code, so a non empty result fails the job.
+      - name: Gofmt
+        run: |
+          unformatted="$(gofmt -l gateway bench)"
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt clean"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        working-directory: gateway
+        run: go vet ./...
+
+      - name: Test
+        working-directory: gateway
+        run: go test -race ./...
+
+  web:
+    name: web dashboard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+
+      - name: Install
+        working-directory: dashboard
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: dashboard
+        run: npx tsc --noEmit
+
+      - name: Build
+        working-directory: dashboard
+        run: npm run build
+
+  docker:
+    name: docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build all images
+        run: docker compose build
