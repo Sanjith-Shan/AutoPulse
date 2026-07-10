@@ -7,16 +7,20 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
 
+# Target the interpreter mypy actually runs on. The numpy type stubs use the 3.12 type
+# statement, which a lower target cannot parse, so the version here tracks the runtime
+# rather than the 3.10 floor the code supports at run time.
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
 
-# asyncpg ships no type information and it is an optional dependency that is absent
-# unless persistence is enabled. Treat its absence as untyped rather than an error.
+# asyncpg and uvicorn ship no type information. asyncpg is an optional dependency that
+# is absent unless persistence is enabled, and uvicorn is only imported to launch the
+# server from __main__. Treat both as untyped rather than an error.
 [[tool.mypy.overrides]]
-module = ["asyncpg", "asyncpg.*"]
+module = ["asyncpg", "asyncpg.*", "uvicorn", "uvicorn.*"]
 ignore_missing_imports = true
 
 # Pytest is configured in pytest.ini so a single file owns the test settings.
